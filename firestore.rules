@@ -137,9 +137,9 @@ service cloud.firestore {
     function validProfile(d) {
       return d.keys().hasOnly(['nickname', 'listName', 'listKey', 'number', 'edition', 'photo', 'sports', 'primary', 'types', 'levels', 'level',
                                'hand', 'shot', 'createdAt', 'updatedAt', 'ref', 'refs', 'referredBy', 'memReq', 'style', 'sample', 'grade', 'cat', 'lv2', 'bio', 'now',
-                               'top8', 'song', 'herefor', 'bday', 'vis'])
+                               'top8', 'song', 'herefor', 'bday', 'vis', 'jsize'])
         && str(d.nickname, 16) && optStr(d, 'listName', 30) && optStr(d, 'listKey', 40) && optStr(d, 'number', 3)
-        && optStr(d, 'photo', 400000) && optStr(d, 'bio', 160) && optStr(d, 'now', 60) && optStr(d, 'ref', 20) && optStr(d, 'referredBy', 16) && optStr(d, 'shot', 20)
+        && optStr(d, 'photo', 400000) && optStr(d, 'bio', 160) && optStr(d, 'now', 60) && optStr(d, 'jsize', 4) && optStr(d, 'ref', 20) && optStr(d, 'referredBy', 16) && optStr(d, 'shot', 20)
         && (!('sports' in d) || (d.sports is list && d.sports.size() <= 10))
         && (!('refs' in d) || (d.refs is list && d.refs.size() <= 6))
         && (!('sample' in d) || isFull())
