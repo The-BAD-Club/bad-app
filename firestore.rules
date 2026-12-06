@@ -348,6 +348,23 @@ service cloud.firestore {
       allow delete: if isSelf(id) || isFull();
     }
     // v0.95 Profile Studio: each BADDY's own background, accent and finish. Members see them; only the owner changes them.
+    // v0.99 profile song: one short MP3 per BADDY. Members hear it on the profile; only the owner changes it.
+    match /tunes/{id} {
+      allow read: if isMember() || isSelf(id);
+      allow create, update: if isSelf(id) && request.resource.data.keys().hasOnly(['mp3', 'title', 'at'])
+        && request.resource.data.mp3 is string && request.resource.data.mp3.size() < 960000
+        && request.resource.data.mp3.size() > 22 && request.resource.data.mp3[0:22] == 'data:audio/mpeg;base64'
+        && str(request.resource.data.title, 60) && str(request.resource.data.at, 40);
+      allow delete: if isSelf(id) || isFull();
+    }
+    // v0.99 "I was there": a player who wasn't checked in asks the session's crew. Id is <sid>_<uid>.
+    match /claims/{id} {
+      allow read: if isMember() || (signedIn() && resource.data.uid == uid());
+      allow create: if signedIn() && id == request.resource.data.sid + '_' + uid()
+        && request.resource.data.keys().hasOnly(['sid', 'uid', 'at']) && request.resource.data.uid == uid()
+        && str(request.resource.data.sid, 80) && str(request.resource.data.at, 40);
+      allow delete: if isTeam() || isGM(resource.data.sid) || (signedIn() && resource.data.uid == uid());
+    }
     match /skins/{id} {
       allow read: if isMember() || isSelf(id);
       allow create, update: if isSelf(id) && request.resource.data.keys().hasOnly(['bg', 'img', 'mono', 'acc', 'fx', 'at'])
