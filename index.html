@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com https://apis.google.com https://www.google.com https://www.recaptcha.net https://bad-app-ef601.firebaseapp.com; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>BAD · The BAD Club</title>
@@ -20,9 +20,13 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>try{var t=localStorage.getItem("badTheme");if(t==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <meta name="claude:viewport-fit-sides" content="cover">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&display=swap">
+<script src="/vendor/qrcode.min.js"></script>
+
+<style id="bad-fonts">
+@font-face{font-family:'Inter Tight';font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/InterTight-var.woff) format('woff')}
+@font-face{font-family:'Instrument Serif';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/InstrumentSerif-Regular.woff) format('woff')}
+@font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;font-display:swap;src:url(/fonts/InstrumentSerif-Italic.woff) format('woff')}
+</style>
 <style>
 /* BAD brand: black, grey #969696, white; silver only for Member cards. Aktiv Grotesk + IvyPresto Display (stand-ins: Inter Tight, Instrument Serif).
    Layout: app shell. Phone: content + fixed bottom tab bar. Desktop: top bar with the same tabs. Icons lead, words support. */
@@ -695,6 +699,8 @@ input[type=text],input[type=email],input[type=tel],input[type=number],input[type
 .dropban .label{color:inherit;opacity:.7}
 .dropban b{display:block;font-size:1.05rem}
 .dropban .fine{color:inherit;opacity:.7}
+a.dropban{text-decoration:none;box-sizing:border-box}.lkban{margin:0 0 14px}.lkban img{object-fit:contain;background:#ece8df;padding:4px;box-sizing:border-box}.lkban .db-c{font:600 13px/1 var(--f-sans);white-space:nowrap;padding:9px 12px;border-radius:999px;background:var(--bg);color:var(--ink)}@media(max-width:520px){.lkban{grid-template-columns:auto minmax(0,1fr)}.lkban .db-c{display:none}}
+a.sc{text-decoration:none;color:inherit}
 .db-c{font-family:var(--f-serif);font-size:1.6rem;padding-right:6px}
 .bagfab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tab) + 18px + env(safe-area-inset-bottom,0px));z-index:12;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);border:0;border-radius:var(--R);padding:12px 18px;font:inherit;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.35);cursor:pointer}
 @media (min-width:761px){.bagfab{bottom:28px}}
@@ -1881,7 +1887,7 @@ details.gfold:not([open]){display:block}
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="config.js"></script>
 <script>
@@ -1897,7 +1903,7 @@ const PH=["assets/ph/ph-01.jpg", "assets/ph/ph-02.jpg", "assets/ph/ph-03.jpg", "
   const cfg=window.BAD_FIREBASE;
   window.BAD_WEB=true;
   if(!cfg||!cfg.apiKey){const g=document.createElement('div');g.id='gate';g.innerHTML=`<div class="gate-card"><img src="${typeof LOGO!=='undefined'?LOGO.badW:''}" alt="BAD" style="height:40px"><h2>The BAD App is on its way.</h2><p class="muted">We were all BAD players once. See you on court soon.</p></div>`;document.body.appendChild(g);document.documentElement.classList.add('gated');return}
-  firebase.initializeApp(cfg);
+  firebase.initializeApp(cfg);   /* App Check: proves requests come from the real BAD app (key in config.js) */   try{if(window.BAD_APPCHECK_KEY&&firebase.appCheck)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaV3Provider(window.BAD_APPCHECK_KEY),true)}catch(e){console.warn(e)}
   const auth=firebase.auth(),fs=firebase.firestore();
   try{fs.settings({ignoreUndefinedProperties:true})}catch(e){console.warn(e)}
   try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(_){}
@@ -1920,7 +1926,7 @@ const PH=["assets/ph/ph-01.jpg", "assets/ph/ph-02.jpg", "assets/ph/ph-03.jpg", "
       <button class="linkbtn" type="button" id="g-reset">Forgot password?</button>
     </form>
     <p class="fine" id="g-msg" role="status"></p>
-    <p class="fine">We only use your details to run BAD and never sell them. By continuing you agree to our <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+    <p class="fine">We only use your details to run BAD and never sell them. By continuing you confirm you’re 16 or older and agree to our <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     <p class="fine gate-llc"><b>The BAD Club LLC</b> · License No. 2649469.01</p>
   </div>`;
   document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(gate));
@@ -1934,7 +1940,7 @@ const PH=["assets/ph/ph-01.jpg", "assets/ph/ph-02.jpg", "assets/ph/ph-03.jpg", "
     try{
       if(id==='g-google'){const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
         try{await auth.signInWithPopup(p)}catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')await auth.signInWithRedirect(p);else throw e}}
-      if(id==='g-up'){if(!email||pass.length<6){msg('Please enter your email and a password of 6+ characters.');return}const c=await auth.createUserWithEmailAndPassword(email,pass);try{await c.user.sendEmailVerification()}catch(_){}}
+      if(id==='g-up'){if(!email||pass.length<8){msg('Please enter your email and a password of 8+ characters.');return}const c=await auth.createUserWithEmailAndPassword(email,pass);try{await c.user.sendEmailVerification()}catch(_){}}
       if(id==='g-reset'){if(!email){msg('Type your email above first, then tap Forgot password.');return}await auth.sendPasswordResetEmail(email);msg('Check your inbox for a reset link.')}
     }catch(e){msg(nice(e))}
   });
@@ -1998,8 +2004,10 @@ const PH=["assets/ph/ph-01.jpg", "assets/ph/ph-02.jpg", "assets/ph/ph-03.jpg", "
 /* ---------- app version and what's new ----------
    Testing period = 0.x. Version 1.0 is the launch. Add a line at the top for every release,
    and the same line to the SOP's App versions table. */
-const APP_VERSION='0.96';
+const APP_VERSION='0.98';
 const CHANGES=[
+  ['0.98','2026-12-04','Shop: LAHKEE × BAD "See You Outside" is in the shop and the top banner, and opens its own pre-order site.'],
+  ['0.97','2026-11-27','Security update: feed photos checked, your payment status visible only to you and admins, passwords 8+ characters, fonts and QR served by BAD.'],
   ['0.96','2026-11-15','Customize is easier to find: a Make it yours card on your profile, a link in My BAD, and simple steps inside.'],
   ['0.95','2026-11-15','Customize your profile: pick a BAD background or upload your own photo or GIF, add an accent and a finish. Your page, still BAD.'],
   ['0.94','2026-11-15','Sessions can have a poster. It shows on the session card and page, and in the preview when you share the link. Guest-pass invites now include the join link and a referral code.'],
@@ -2477,7 +2485,7 @@ const topName=()=>{const n=String((PS().top||{}).k||'').trim();return n&&!/found
 const normName=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
 const trackerName=uid=>{const p=S.profiles[uid]||{};return (p.listName||'').trim()};
 const uidByTracker=name=>{const n=normName(name);return Object.keys(S.profiles).find(u=>normName(trackerName(u))===n)};
-function sheetRow(uid){const n=normName(trackerName(uid));if(!n)return null;const P=(S.sheetPts&&S.sheetPts.players)||{};return P[n]||null}
+function sheetRow(uid){const n=normName(trackerName(uid));if(!n)return null;const P=(S.sheetPts&&S.sheetPts.players)||{};const own=uid===S.uid?S.standing:(S.standAll||{})[uid];return own?{...(P[n]||{}),...own}:(P[n]||null)}
 const isV2=e=>e&&e.v===2;
 const myEntries=uid=>(S.ledger||[]).filter(e=>isV2(e)&&e.uid===uid);
 const myBadges=uid=>Object.entries(S.badges||{}).map(([id,b])=>({...b,_id:id})).filter(b=>b.uid===uid);
@@ -5184,7 +5192,7 @@ const leftAll=(p,pid)=>sizeList(p).reduce((t,z)=>t+leftOf(p,pid,z),0);
 /* Legend level and up get first pick of limited drops: 24 hours before everyone else */
 const firstPick=p=>p&&p.drop==='limited'&&p.releaseAt&&typeof perk!=='undefined'&&perk.firstPick(S.uid);
 const released=p=>!p.releaseAt||Date.now()>=new Date(p.releaseAt).getTime()-(firstPick(p)?864e5:0);
-const merchOff=()=>typeof perk!=='undefined'&&S.uid?perk.merchOff(S.uid):0;
+const merchOff=()=>typeof perk!=='undefined'&&S.uid?Math.min(perk.merchOff(S.uid),isFounder(S.uid)?10:((S.standing&&S.standing.off)||0)):0;
 const withOff=sub=>{const o=merchOff(),d=Math.round(sub*o)/100;return{off:o,disc:d,total:sub-d}};
 const liveProducts=()=>Object.entries(S.products).filter(([,p])=>p.status==='live').sort((a,b)=>(a[1].order||0)-(b[1].order||0)||String(b[1].createdAt||'').localeCompare(String(a[1].createdAt||'')));
 const sizeName=z=>z==='OS'?'One size':z;
@@ -5235,9 +5243,14 @@ function shopItems(){const all=liveProducts(),isV2=p=>/volume ii/i.test(p.dropNa
   const frag=FRAG.items.map(it=>({id:'frag:'+it.k,cat:'fragments',name:it.name,price:it.price,img:fragImg(it.imgs[0]),tag:'Coming soon',sub:'FRAGMENTS'}));
   const prods=all.map(([pid,p])=>{const l=released(p)?leftAll(p,pid):1;return{id:pid,cat:isV2(p)?'v2':p.drop==='limited'?'limited':'essentials',name:p.name,price:p.price,img:pImgs(pid,p)[0]||'',
     tag:!released(p)?'Drops in '+countdown(p.releaseAt):!l?'Sold out':isV2(p)?'Few pieces left':l<=5?'Only '+l+' left':'',sub:isV2(p)?'Volume II':p.drop==='limited'?(p.dropName||'Limited drop'):'Essentials',out:!l}});
-  return [...frag,...prods]}
+  const lk=lkOn()?[{id:'lk:syo',cat:'lahkee',name:LAHKEE.name,price:LAHKEE.price,img:LAHKEE.img,tag:'Pre-order now ↗',sub:'LAHKEE × BAD',ext:LAHKEE.url}]:[];
+  return [...lk,...frag,...prods]}
+/* LAHKEE × BAD "See You Outside": sold on its own site (lahkee.thebadclub.com). The shop shows a preview that links out, never the bag. */
+const LAHKEE={url:'https://lahkee.thebadclub.com/?src=badclub',img:'assets/lahkee/see-you-outside.webp',name:'See You Outside · Street Shirt Kit',price:250,until:'2027-01-01T00:00:00+04:00'};
+const lkOn=()=>Date.now()<new Date(LAHKEE.until).getTime();
 const SHOP_CATS=[['all','All'],['fragments','FRAGMENTS'],['v2','Volume II'],['lahkee','LAHKEE × BAD'],['limited','Limited drops'],['essentials','Essentials']];
-function shopCard(x){return `<button class="sc${x.out?' out':''}" data-sc="${esc(x.id)}"><div class="sc-img">${x.img?`<img src="${esc(x.img)}" alt="${esc(x.name)}" loading="lazy">`:ic('bag')}</div>
+function shopCard(x){if(x.ext)return `<a class="sc" href="${esc(x.ext)}" target="_blank" rel="noopener" aria-label="${esc(x.name)}, opens the LAHKEE × BAD site"><div class="sc-img"><img src="${esc(x.img)}" alt="${esc(x.name)}" loading="lazy"></div><div class="sc-m"><b>${esc(x.name)}</b><span class="num">${aed(x.price)}</span><small>${esc(x.tag)}</small></div></a>`;
+  return `<button class="sc${x.out?' out':''}" data-sc="${esc(x.id)}"><div class="sc-img">${x.img?`<img src="${esc(x.img)}" alt="${esc(x.name)}" loading="lazy">`:ic('bag')}</div>
   <div class="sc-m"><b>${esc(x.name)}</b><span class="num">${aed(x.price)}</span>${x.tag?`<small>${esc(x.tag)}</small>`:''}</div></button>`}
 function fragSheet(k){const it=FRAG.items.find(i=>i.k===k);if(!it)return'';const imgs=it.imgs.map(fragImg),i=Math.min(S.galIdx||0,imgs.length-1);
   return `<div class="sheet-ov" data-close="1"><div class="sheet" role="dialog" aria-label="${esc(it.name)}"><button class="sheet-x" data-close="1" aria-label="Close">${ic('x')}</button>
@@ -5261,6 +5274,7 @@ function renderShop(){syncV2Prices();
   const bagN=S.bag.reduce((t,i)=>t+i.qty,0),bagT=S.bag.reduce((t,i)=>t+i.qty*i.price,0);
   const mine=Object.entries(S.myOrders).sort((a,b)=>String(b[1].createdAt).localeCompare(String(a[1].createdAt)));
   el.innerHTML=`<div class="shop-h"><span class="label">BAD Shop</span><h2>Wear the club.</h2></div>${mediaCarHTML([{film:'release'},{film:'vol2'}],{cls:'shopfilm'})}${shopAdmin()&&v2State()!=='live'?`<div class="note adminnote">${ic('bag')}<div style="display:grid;gap:8px"><span><b>Volume II isn't showing yet.</b> ${v2State()==='none'||v2State()==='missing'?'Add the full lineup with photos: jersey, tee, towel, tote and socks with the stock left over, and the Clubhouse Kit as sold out.':'The pieces are saved as drafts. Set them live in Admin → Shop.'} Only shop admins see this.</span>${v2State()==='none'||v2State()==='missing'?`<button class="btn sm" data-v2seed="1" style="justify-self:start">${ic('plus')}Add the Volume II lineup</button>`:''}</div></div>`:''}
+    ${lkOn()&&(f==='all'||f==='lahkee')?`<a class="dropban lkban" href="${esc(LAHKEE.url)}" target="_blank" rel="noopener"><img src="${esc(LAHKEE.img)}" alt=""><div class="db-t"><span class="label">Collab · LAHKEE × BAD</span><b>See You Outside</b><span class="fine">Pre-order now · Launch day 12 Dec, 4pm at Lah Kee</span></div><span class="db-c">Pre-order ↗</span></a>`:''}
     ${next?(()=>{const [pid,p]=next;return `<button class="dropban" data-pid="${esc(pid)}">${pImgs(pid,p)[0]?`<img src="${pImgs(pid,p)[0]}" alt="">`:''}<div class="db-t"><span class="label">Next limited drop${p.dropName?' · '+esc(p.dropName):''}</span><b>${esc(p.name)}</b><span class="fine">${esc(dropWhen(p.releaseAt))}</span></div><span class="db-c num">${countdown(p.releaseAt)}</span></button>`})():''}
     <nav class="stabs" aria-label="Shop categories">${cats.map(([k,l])=>`<button data-sf="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</nav>
     ${f==='lahkee'&&!list.length?`<section class="soonpanel"><span class="label">Collab</span><h3>LAHKEE × BAD</h3><p class="muted">Coming soon. Something good is being made.</p><a class="btn" href="${waLink()}" target="_blank" rel="noopener">${ic('wa')}Message us for first dibs</a></section>`:list.length?`<div class="shopg">${list.map(shopCard).join('')}</div>`:`<div class="empty">${ic('bag')}<span>The first drop is on its way. Check back soon.</span></div>`}
@@ -5669,7 +5683,7 @@ function openPick(btn,id){closePick();const d=document.createElement('div');d.cl
   btn.closest('.fp-bar').appendChild(d);d.querySelector('button').focus();
   d.querySelectorAll('[data-fpe]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();closePick();reactFeed(id,b.dataset.fpe)});
   setTimeout(()=>document.addEventListener('click',closePick,{once:true}),0)}
-function loadFeedImg(k){if(S.feedImg[k]!==undefined)return;S.feedImg[k]='';S.db.doc('feedimg/'+k).get().then(d=>{if(!d.exists)return;S.feedImg[k]=d.data().d;document.querySelectorAll(`[data-fimg="${CSS.escape(k)}"]`).forEach(f=>{f.innerHTML=`<img src="${S.feedImg[k]}" alt="" decoding="async">`})}).catch(()=>{delete S.feedImg[k]})}
+function loadFeedImg(k){if(S.feedImg[k]!==undefined)return;S.feedImg[k]='';S.db.doc('feedimg/'+k).get().then(d=>{if(!d.exists)return;S.feedImg[k]=d.data().d;document.querySelectorAll(`[data-fimg="${CSS.escape(k)}"]`).forEach(f=>{f.innerHTML=`<img src="${esc(S.feedImg[k])}" alt="" decoding="async">`})}).catch(()=>{delete S.feedImg[k]})}
 function bindFeed(el){
   const figs=el.querySelectorAll('[data-fimg]');
   if('IntersectionObserver' in window){feedIO=feedIO||new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){loadFeedImg(e.target.dataset.fimg);feedIO.unobserve(e.target)}}),{rootMargin:'400px'});figs.forEach(f=>{if(!S.feedImg[f.dataset.fimg])feedIO.observe(f)})}
@@ -6261,10 +6275,10 @@ function makeMyCard(){
     <div class="field wide"><label for="lk-p">Password (6+ characters)</label><input id="lk-p" type="password" autocomplete="new-password"></div></div>
     <div class="row"><button class="btn ghost" data-lke="1">Use email</button><button class="btn ghost" data-lx="1">Not now</button></div><p class="fine" id="lk-msg" role="status"></p>`,'Keep your BAD login');
   const msg=sh.card.querySelector('#lk-msg'),done=()=>{sh.close();if(window.BAD_USER)window.BAD_USER.anon=false;start()},
-    fail=x=>{msg.textContent=x&&(x.code==='auth/credential-already-in-use'||x.code==='auth/email-already-in-use')?'That login already belongs to a BAD account. Sign in with it, then ask the crew to unlock your card.':x&&x.code==='auth/weak-password'?'Please use 6 or more characters.':'Sorry, that didn’t work. Please try again.'};
+    fail=x=>{msg.textContent=x&&(x.code==='auth/credential-already-in-use'||x.code==='auth/email-already-in-use')?'That login already belongs to a BAD account. Sign in with it, then ask the crew to unlock your card.':x&&x.code==='auth/weak-password'?'Please use 8 or more characters.':'Sorry, that didn’t work. Please try again.'};
   sh.card.querySelector('[data-lkg]').onclick=async()=>{try{await window.badLinkGoogle();done()}catch(x){fail(x)}};
   sh.card.querySelector('[data-lke]').onclick=async()=>{const e=sh.card.querySelector('#lk-e').value.trim(),p=sh.card.querySelector('#lk-p').value;
-    if(!okEmail(e)||p.length<6){msg.textContent='Please add your email and a password of 6+ characters.';return}try{await window.badLinkEmail(e,p);done()}catch(x){fail(x)}}}
+    if(!okEmail(e)||p.length<8){msg.textContent='Please add your email and a password of 8+ characters.';return}try{await window.badLinkEmail(e,p);done()}catch(x){fail(x)}}}
 
 /* guests secure their spot on WhatsApp: a screenshot of their request, and payment if the session has a fee */
 function secureSpotHTML(s){const p=myProfile()||{},c=((S.contacts||{})[S.uid])||{},fee=+s.fee||0;
@@ -6503,6 +6517,7 @@ function anncItems(){const out=[];
     if(nx){const [sid,s]=nx,r=roster(sid),left=Math.max(0,r.cap-r.in.length),d=dParts(s.date);
       out.push({t:`Next: ${s.title||sportOf(s.sport).club} · ${d.w} ${s.timeTbc?'':fmtTime(s.start)}${left?` · ${left} spot${left===1?'':'s'} left`:' · waiting list open'}`,go:()=>openSession(sid)})}}catch(_){}
   try{if(typeof v2State==='function'&&v2State()==='live')out.push({t:'Volume II: few pieces left',go:()=>{S.shopFilter='v2';setView('shop')}})}catch(_){}
+  try{if(lkOn())out.push({t:'BAD × LAH KEE: See You Outside. Pre-order now',go:()=>window.open(LAHKEE.url,'_blank','noopener')})}catch(_){}
   out.push({t:'FRAGMENTS: coming soon. Message us to get first dibs',go:()=>{S.shopFilter='fragments';setView('shop')}});
   return out}
 /* a moving signage strip, like a stadium ticker: the items run right to left on a loop, pause on hover or touch,
@@ -6773,7 +6788,7 @@ S.contacts={};S.brand={};S.badges=S.badges||{};S.grades=S.grades||{};S.approvals
   if(S.member)subFeed();
   db.doc('config/home').onSnapshot(d=>{S.homeMedia=d.exists?d.data():{};if(['home','wth'].includes(S.view))render()},()=>{});
   db.doc('config/site').onSnapshot(d=>{S.site=d.exists?d.data():{};S.siteLoaded=true;render()},()=>{});
-  db.doc('config/payments').onSnapshot(d=>{S.payCfg=d.exists?d.data():{};render()},()=>{});
+  if(S.uid)db.doc('standing/'+S.uid).onSnapshot(d=>{S.standing=d.exists?d.data():null;render()},()=>{});  if(S.canEdit)db.collection('standing').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.standAll=o;render()},()=>{});  db.doc('config/payments').onSnapshot(d=>{S.payCfg=d.exists?d.data():{};render()},()=>{});
   if(S.canEdit)db.collection('payments').onSnapshot(s=>{S.payOld=map(s);rebuildPayments();render()},()=>{});
   if(S.canEdit)db.collection('pay').onSnapshot(s=>{S.payNew=map(s);rebuildPayments();render()},()=>{});
   else if(S.uid)db.doc('pay/'+S.uid).onSnapshot(d=>{S.payNew=d.exists?{[S.uid]:d.data()}:{};rebuildPayments();render()},()=>{});
