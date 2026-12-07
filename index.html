@@ -1201,6 +1201,12 @@ footer.sign .sig-line{display:none}
 .linkbtn::after,.plink::after,.si a::after{content:'';position:absolute;inset:-10px 0}
 
 .meblk .linkbtn,.hero [data-allbd]{justify-self:start}
+.meacts{display:grid;gap:10px;margin-top:6px}.meacts .meprof{width:100%;justify-content:center;min-height:52px;font-size:1rem}
+.megrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.metile{display:flex;align-items:flex-start;gap:10px;min-height:64px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card,transparent);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.metile:hover{border-color:var(--ink)}.metile:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.metile .i{flex:none;width:20px;height:20px;margin-top:1px}.metile span{display:grid;gap:2px;min-width:0}.metile b{font-size:.92rem}.metile small{color:var(--muted);font-size:.76rem;line-height:1.3;overflow-wrap:anywhere}
+.megrid .metile:last-child:nth-child(odd){grid-column:1/-1}
 
 /* v0.67: welcome, What's new, delete my account, legal links */
 .lsheet{display:grid;gap:12px;max-width:420px;padding:28px 24px 24px}
@@ -2027,8 +2033,9 @@ const PH=["assets/ph/ph-01.jpg", "assets/ph/ph-02.jpg", "assets/ph/ph-03.jpg", "
 /* ---------- app version and what's new ----------
    Testing period = 0.x. Version 1.0 is the launch. Add a line at the top for every release,
    and the same line to the SOP's App versions table. */
-const APP_VERSION='0.99.1';
+const APP_VERSION='0.99.2';
 const CHANGES=[
+  ['0.99.2','2026-12-07','My BAD: big, clear buttons for See my profile, Edit profile, Edit my card, Card photo, Customize and Profile song.'],
   ['0.99.1','2026-12-07','Admins: a Played, no points yet list with one-tap Make BADDY, a Possible duplicates list to merge or delete extra cards, and jersey sizes. Players: add your jersey size in Edit profile, and a taken number now says who has it and suggests free ones nearby.'],
   ['0.99','2026-12-07','Check-in stays open 14 days after a session, and a Check-in needed card reminds the team. Every session has a Community Manager and optional crew. Guests pay separately (listed under their host) and any payment can be undone. Players can tap I was there. Add several players at once. Profile songs: upload an MP3 that plays on your profile.'],
   ['0.98','2026-12-04','Shop: LAHKEE × BAD "See You Outside" is in the shop and the top banner, and opens its own pre-order site.'],
@@ -3232,8 +3239,16 @@ function meHTML(p){const line=profLine(S.uid,p);
     ${S.nowEdit?`<div class="nowed"><label class="sr" for="now-in">Currently</label><input id="now-in" maxlength="60" placeholder="Looking for a doubles partner Friday" value="${esc(p.now||'')}"><button class="btn sm" data-nowsave="1">Save</button><button class="btn ghost sm" data-nowx="1">Cancel</button></div>`
       :`<button class="nowrow" data-nowedit="1"><span class="label">Currently</span><span class="${p.now?'':'fine'}">${esc(p.now||'Set a status for the community')}</span>${ic('edit')}</button>`}
     ${line?`<p class="fine meline">${line}</p>`:''}
-    <div class="melinks"><button class="linkbtn" data-myprof="1">${ic('users')}See my profile</button><button class="linkbtn" data-myskin="1">${ic('spark')}Customize profile</button><button class="linkbtn" data-xedit="1">${ic('edit')}Edit profile</button><button class="linkbtn" data-cardphoto="1">${ic('camera')}Change card photo</button></div></section>`}
-function bindMe(el){el.querySelectorAll('[data-myprof]').forEach(b=>b.onclick=()=>openProfile(S.uid));el.querySelectorAll('[data-myskin]').forEach(b=>b.onclick=()=>{S.openSkin=1;openProfile(S.uid)});el.querySelectorAll('[data-cardphoto]').forEach(b=>b.onclick=changeCardPhoto);
+    <div class="meacts"><span class="label">Your profile</span>
+      <button class="btn meprof" data-myprof="1">${ic('users')}See my profile</button>
+      <div class="megrid">
+        <button class="metile" data-xedit="1">${ic('edit')}<span><b>Edit profile</b><small>Here for, song link, birthday, jersey size, Top 8</small></span></button>
+        <button class="metile" data-editcard="1">${ic('star')}<span><b>Edit my card</b><small>Name, number, About me</small></span></button>
+        <button class="metile" data-cardphoto="1">${ic('camera')}<span><b>Card photo</b><small>Change your photo</small></span></button>
+        <button class="metile" data-myskin="1">${ic('spark')}<span><b>Customize</b><small>Colours and cover</small></span></button>
+        <button class="metile" data-tuneedit="1">${ic('music')}<span><b>Profile song</b><small>${esc((S.tunes[S.uid]||{}).title||'Add an MP3')}</small></span></button>
+      </div></div></section>`}
+function bindMe(el){el.querySelectorAll('.meacts [data-editcard]').forEach(b=>b.onclick=()=>startCreator(myProfile()));el.querySelectorAll('.meacts [data-tuneedit]').forEach(b=>b.onclick=()=>editTune());el.querySelectorAll('[data-myprof]').forEach(b=>b.onclick=()=>openProfile(S.uid));el.querySelectorAll('[data-myskin]').forEach(b=>b.onclick=()=>{S.openSkin=1;openProfile(S.uid)});el.querySelectorAll('[data-cardphoto]').forEach(b=>b.onclick=changeCardPhoto);
   el.querySelectorAll('[data-editbio]').forEach(b=>b.onclick=()=>startCreator(myProfile()));
   el.querySelectorAll('[data-nowedit]').forEach(b=>b.onclick=()=>{S.nowEdit=true;renderCard();const i=$('now-in');if(i)i.focus()});
   el.querySelectorAll('[data-nowx]').forEach(b=>b.onclick=()=>{S.nowEdit=false;renderCard()});
@@ -3283,7 +3298,7 @@ function renderCard(){
   else next=`<button class="tile nexts cta" data-goview="play"><span class="label">No session booked</span><span class="ic-row"><span class="ic-bub">${ic('play')}</span><span><b>Find your next game</b><span class="fine" style="display:block">${upcoming().length?`${upcoming().length} session${upcoming().length===1?'':'s'} open to book`:'New sessions are posted every week'}</span></span>${ic('arrow')}</span></button>`;
   const actH=activityHTML(),owes=actH.includes('tile owe');
   el.innerHTML=`<div class="home">
-    <aside class="home-card"><div class="flip${S.flipped?' on':''}" id="my-card" role="button" tabindex="0" aria-label="Flip your card to see the invite QR code" aria-pressed="${!!S.flipped}"><div class="flip-in"><div class="face front">${cardHTML(p,st)}</div><div class="face back">${cardBackHTML(p,st)}</div></div></div><p class="fine fliphint">${S.flipped?'Tap to see the front':'Tap the card to flip it'}</p><div class="row" style="justify-content:center"><button class="btn sm" id="save-card">${ic('image')}${S.flipped?'Save back':'Save card'}</button><button class="btn ghost sm" id="edit">${ic('edit')}Edit my card</button></div>${testiHTML(S.uid,true)}</aside>
+    <aside class="home-card"><div class="flip${S.flipped?' on':''}" id="my-card" role="button" tabindex="0" aria-label="Flip your card to see the invite QR code" aria-pressed="${!!S.flipped}"><div class="flip-in"><div class="face front">${cardHTML(p,st)}</div><div class="face back">${cardBackHTML(p,st)}</div></div></div><p class="fine fliphint">${S.flipped?'Tap to see the front':'Tap the card to flip it'}</p><div class="row" style="justify-content:center"><button class="btn sm" id="save-card">${ic('image')}${S.flipped?'Save back':'Save card'}</button><button class="btn ghost sm" id="edit">${ic('edit')}Edit my card</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm" data-myprof="1">${ic('users')}See my profile</button><button class="btn ghost sm" data-xedit="1">${ic('edit')}Edit profile</button></div>${testiHTML(S.uid,true)}</aside>
     <div class="home-main">
       <div class="hero" style="gap:4px"><span class="label">Hello, ${esc(p.nickname)} · ${esc(memLabel(S.uid))}</span><h2>${nextS?'See you on court.':'Ready to play?'}</h2></div>${verifyHTML()}${cxlMemoHTML()}${ciNeededHTML()}${claimHTML()}${notifCardHTML()}${meHTML(p)}${underReview()?`<div class="note review">${ic('clock')}<div style="display:grid;gap:8px"><span><b>You're in the queue.</b> We check every card so the club stays the club. Once you're approved, the Feed, the Board and BADDIES open up.</span><span class="fine">Want to play before then? Book as a guest and we'll hold your spot.</span><button class="btn sm" data-goview="play" style="justify-self:start">${ic('play')}Find a session</button></div></div>`:notMember()&&S.myApproval&&S.myApproval.ok===false&&!isGuestPass(S.uid)?`<div class="note">${ic('guest')}<div style="display:grid;gap:8px"><span><b>We couldn't approve your card yet.</b> You can still join sessions as a guest. Questions? Message us on Instagram at @thebad.club.</span><button class="btn sm" data-goview="play" style="justify-self:start">${ic('play')}Find a session</button></div></div>`:''}
       ${owes?actH:''}
