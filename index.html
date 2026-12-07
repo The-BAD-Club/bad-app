@@ -1201,6 +1201,7 @@ footer.sign .sig-line{display:none}
 .linkbtn::after,.plink::after,.si a::after{content:'';position:absolute;inset:-10px 0}
 
 .meblk .linkbtn,.hero [data-allbd]{justify-self:start}
+.spmulti{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.spmulti .tagl .i{width:14px;height:14px}
 .meacts{display:grid;gap:10px;margin-top:6px}.meacts .meprof{width:100%;justify-content:center;min-height:52px;font-size:1rem}
 .megrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .metile{display:flex;align-items:flex-start;gap:10px;min-height:64px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card,transparent);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
@@ -2033,8 +2034,9 @@ const PH=["assets/ph/ph-01.jpg", "assets/ph/ph-02.jpg", "assets/ph/ph-03.jpg", "
 /* ---------- app version and what's new ----------
    Testing period = 0.x. Version 1.0 is the launch. Add a line at the top for every release,
    and the same line to the SOP's App versions table. */
-const APP_VERSION='0.99.4';
+const APP_VERSION='0.99.5';
 const CHANGES=[
+  ['0.99.5','2026-12-08','One session, several departments: when creating a session, tick Also open to. It shows under each department, and players pick which they’ll play (one or more) when they join, and can change it later. Who’s coming shows the count per department.'],
   ['0.99.4','2026-12-07','Admins: Already a BADDY on guests. Pick their BADDY card and the guest’s sessions, payments and check-ins move onto it.'],
   ['0.99.3','2026-12-07','BAD SHOTS (basketball) is open: no more Coming soon.'],
   ['0.99.2','2026-12-07','My BAD: big, clear buttons for See my profile, Edit profile, Edit my card, Card photo, Customize and Profile song.'],
@@ -2924,8 +2926,8 @@ function signupState(s,uid){const o=opensMs(s),now=Date.now();if(!o||now>=o)retu
 function roster(sid){
   const s=S.sessions[sid];const cap=Number(s?.capacity)||20;
   const all=[];for(const [uid,b] of Object.entries(S.bookings)){const x=b.s&&b.s[sid];if(!x)continue;
-    all.push({uid,key:b.key,at:x.at,out:x.out||null,guest:null});
-    (x.guests||[]).forEach((g,gi)=>all.push({uid,key:b.key,at:g.at,out:g.out||x.out||null,guest:g.n,gi}))}
+    all.push({uid,key:b.key,at:x.at,out:x.out||null,guest:null,sp:x.sp||null});
+    (x.guests||[]).forEach((g,gi)=>all.push({uid,key:b.key,at:g.at,out:g.out||x.out||null,guest:g.n,gi,sp:x.sp||null}))}
   /* Nobody skips the waiting list: it is strictly first come, first served. Joins and drop-outs are replayed in time
      order: you're in if there was room when you joined, otherwise you join the waiting list (if it has room).
      Core level and up get their priority earlier instead: sign-ups open to them 48 hours early (Regulars: 24 hours). */
@@ -2971,7 +2973,23 @@ async function setPayment(uid,sid,val,o={}){const cur=(S.payNew[uid]&&S.payNew[u
   s[sid]=val?{...val,g}:(hasG?{ok:false,g}:null);await S.db.doc('pay/'+uid).set({s,op:{sid},u:SVT()});
   S.payNew[uid]={...(S.payNew[uid]||{}),s};rebuildPayments();render()}
 async function saveBooking(sid,kind,fn){const cur=S.bookings[S.uid]||{s:{}},s={...(cur.s||{})},o=s[sid]?{...s[sid]}:null;
-  const e=fn(o);if(!e)return;s[sid]=e;await S.db.doc('bookings/'+S.uid).set({key:myProfile().listKey,s,op:{sid,kind},u:SVT()})}
+  const e=fn(o);if(!e)return;if(kind==='join'&&(S.joinSp||{})[sid]&&multiSess(S.sessions[sid]))e.sp=S.joinSp[sid];s[sid]=e;await S.db.doc('bookings/'+S.uid).set({key:myProfile().listKey,s,op:{sid,kind},u:SVT()})}
+/* v0.99.5 multi-department sessions: s.sport is the main one (rules, admins), s.sports lists every department it's open to.
+   Players pick which of them they'll play (booking entry sp). */
+const sessSports=s=>[...new Set([(s&&s.sport)||'badminton',...((s&&Array.isArray(s.sports))?s.sports:[])])].filter(k=>SPORTS[k]);
+const multiSess=s=>sessSports(s).length>1;
+const spNames=a=>(a||[]).map(k=>SPORTS[k]?.club||k).join(' + ');
+function spCounts(sid){const s=S.sessions[sid];if(!multiSess(s))return '';const r=roster(sid),c={};let none=0;
+  for(const e of r.in){const a=(e.sp||[]).filter(k=>sessSports(s).includes(k));if(!a.length)none++;a.forEach(k=>c[k]=(c[k]||0)+1)}
+  return sessSports(s).map(k=>`${SPORTS[k].club} ${c[k]||0}`).join(' · ')+(none?` · not picked ${none}`:'')}
+function pickSports(sid,cb){const s=S.sessions[sid];if(!s)return;const all=sessSports(s),mine=(S.bookings[S.uid]?.s?.[sid]?.sp)||(S.joinSp||{})[sid]||(all.includes(S.sport)?[S.sport]:[]);const pk=new Set(mine.filter(k=>all.includes(k)));
+  const sh=launchSheet(`<span class="label">${esc(capDept(s.title||''))}</span><h3 class="wl-h">What will you play?</h3><p class="fine">This session has ${all.length} departments. Pick one or more. You can change it later.</p>
+    <div class="sports" style="margin:12px 0">${all.map(k=>`<button type="button" class="sp" data-psp="${k}" aria-pressed="${pk.has(k)}">${ic(SPORTS[k].icon)}${SPORTS[k].club}</button>`).join('')}</div>
+    <div class="row"><button class="btn" id="psp-go"${pk.size?'':' disabled'}>Continue</button><button class="btn ghost" data-lx="1">Cancel</button></div>`,'What will you play?');
+  const go=sh.card.querySelector('#psp-go');
+  sh.card.querySelectorAll('[data-psp]').forEach(b=>b.onclick=()=>{const k=b.dataset.psp;pk.has(k)?pk.delete(k):pk.add(k);b.setAttribute('aria-pressed',pk.has(k));go.disabled=!pk.size});
+  go.onclick=()=>{const a=all.filter(k=>pk.has(k));sh.close();cb(a)}}
+async function setMySports(sid,sp){try{await saveBooking(sid,'sport',o=>o?{...o,sp}:null);toast(`You’re down for ${spNames(sp)}.`)}catch(e){toast(e&&e.code==='permission-denied'?'Please try again in a minute.':"Sorry, that didn't save.")}}
 const freshEntry=(pay,at)=>({at:at||new Date().toISOString(),t:SVT(),guests:[],pay:pay||'cash'});
 /* staff change to someone else's booking (admins and community managers for that sport) */
 async function staffBooking(uid,sid,fn,base){const cur=S.bookings[uid]||base||{s:{}},s={...(cur.s||{})},o=s[sid]?{...s[sid]}:null;
@@ -3038,9 +3056,9 @@ function bindVerify(el){const s=el.querySelector('[data-vsend]'),c=el.querySelec
 function goEditSession(sid){const x=S.sessions[sid];if(!x||!canMake(x.sport))return;aTab='sessions';adminSid=sid;adminPicked=true;editSid=sid;showNew=false;newSport=x.sport||'badminton';setView('admin',{push:true});if(typeof showForm==='function')showForm()}
 /* who's coming: everyone in and on the waiting list, by name (members and the team only) */
 function whoSheet(sid){const s=S.sessions[sid],r=roster(sid);if(!s)return;
-  const row=(e,i,w)=>`<div class="li" style="grid-template-columns:auto minmax(0,1fr) auto">${e.guest?avatar(null,e.guest):avatar(S.profiles[e.uid],e.key)}<div><div class="nm">${esc(e.guest||nameOf(e.uid,e.key))}</div>${e.guest?`<div class="sub">Guest of ${esc(nameOf(e.uid,e.key))}</div>`:''}</div>${!e.guest&&S.profiles[e.uid]&&!S.profiles[e.uid].sample&&S.member?`<button class="linkbtn" data-whop="${esc(e.uid)}">View</button>`:w?`<span class="tagl">#${i+1}</span>`:''}</div>`;
+  const row=(e,i,w)=>`<div class="li" style="grid-template-columns:auto minmax(0,1fr) auto">${e.guest?avatar(null,e.guest):avatar(S.profiles[e.uid],e.key)}<div><div class="nm">${esc(e.guest||nameOf(e.uid,e.key))}</div>${e.guest?`<div class="sub">Guest of ${esc(nameOf(e.uid,e.key))}</div>`:''}${multiSess(s)&&e.sp&&e.sp.length?`<div class="sub">${esc(spNames(e.sp))}</div>`:''}</div>${!e.guest&&S.profiles[e.uid]&&!S.profiles[e.uid].sample&&S.member?`<button class="linkbtn" data-whop="${esc(e.uid)}">View</button>`:w?`<span class="tagl">#${i+1}</span>`:''}</div>`;
   const sh=launchSheet(`<span class="label">${esc(s.title||sportOf(s.sport).club)} · ${esc(dParts(s.date).w+' '+dParts(s.date).d+' '+dParts(s.date).m)}</span><h3 class="wl-h">Who’s coming</h3>
-    <p class="fine">${r.in.length} of ${r.cap} spots taken${r.wait.length?` · ${r.wait.length} on the waiting list`:''}.</p>
+    <p class="fine">${r.in.length} of ${r.cap} spots taken${r.wait.length?` · ${r.wait.length} on the waiting list`:''}.${multiSess(s)?` ${esc(spCounts(sid))}.`:''}</p>
     <div class="list">${r.in.map((e,i)=>row(e,i,false)).join('')||'<p class="fine">No one yet. Be the first.</p>'}</div>
     ${r.wait.length?`<span class="label">Waiting list</span><div class="list">${r.wait.map((e,i)=>row(e,i,true)).join('')}</div>`:''}`,'Who’s coming');
   sh.card.querySelectorAll('[data-whop]').forEach(b=>b.onclick=()=>{sh.close();setTimeout(()=>openProfile(b.dataset.whop),220)})}
@@ -3055,7 +3073,7 @@ async function capsTitles(){if(S._ct||!S.db||!S.canEdit)return;S._ct=true;
 function renderPlay(){
   const el=$('v-play'),me=myProfile();
   const used=PLAY_ORDER.filter(k=>SPORTS[k]);if(isSide(S.sport))S.sport='all';
-  const list=upcoming().filter(([,s])=>!s.hidden&&!isSide(s.sport)&&(S.sport==='all'||(s.sport||'badminton')===S.sport));
+  const list=upcoming().filter(([,s])=>!s.hidden&&!isSide(s.sport)&&(S.sport==='all'||sessSports(s).includes(S.sport)));
   const head=`${courtSwitch('play')}<div class="hero"><span class="label">Sessions</span><h2>Find your next game.</h2>
     ${isFirstTimer()?`<div class="note">${ic('guest')}<div style="display:grid;gap:8px"><span><b>Play first, then join.</b> Pick a session and tap Request Spot. The crew confirms every first-timer.</span></div></div>`
       :me?'':`<div class="note">${ic('card')}<div style="display:grid;gap:8px"><span>Make your card first. After that, booking is one tap.</span><button class="btn sm" id="go-card" style="justify-self:start">Make my card</button></div></div>`}</div>
@@ -3122,6 +3140,8 @@ function sessCard(sid,s){const me=myProfile();
       <div class="meta"><span>${ic('clock')}${esc(timeRange(s))}</span>${s.venue?`<span>${ic('pin')}${esc(s.venue)}</span>`:''}${+s.fee>0?`<span>${ic('coin')}AED ${esc(s.fee)}</span>`:''}${(isSide(s.sport)||s.kind)&&evKind(s)!=='paid'?`<span class="tagl">${esc(EVENT_KINDS[evKind(s)])}</span>`:''}${(s.gms||[]).length?`<span>${ic('star')}${runnerWord(s)}: ${s.gms.map(u=>esc(S.profiles[u]?.nickname||'')).filter(Boolean).join(' & ')}</span>`:''}<span>${ic('users')}${spotsLeft(r,!!window.BAD_GUEST)}</span></div><div class="slinks">${s.mapLink?`<a class="linkbtn sedit" href="${esc(s.mapLink)}" target="_blank" rel="noopener">${ic('pin')}Directions</a>`:''}<button class="linkbtn sedit" data-share="${esc(sid)}">${ic('share')}Share</button>${igHandle(s.brandIg)?`<a class="linkbtn sedit" href="https://www.instagram.com/${esc(igHandle(s.brandIg))}/" target="_blank" rel="noopener">${ic('ig')}@${esc(igHandle(s.brandIg))}</a>`:''}${S.canEdit&&(canRun(s.sport||'badminton')||canMake(s.sport||'badminton'))?`<details class="sadm"><summary class="linkbtn">${ic('admin')}Crew</summary>${canRun(s.sport||'badminton')?`<button class="linkbtn sedit" data-ciqr="${esc(sid)}">${ic('eye')}Check-in QR</button>`:''}${canMake(s.sport||'badminton')?`<button class="linkbtn sedit" data-goedit="${esc(sid)}">${ic('edit')}Edit</button>`:''}</details>`:''}</div>
       ${s.note?`<p class="snote">${esc(s.note)}</p>`:''}
       ${s.agenda?`<div class="agenda"><span class="label">Agenda</span><ol>${String(s.agenda).split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s*[-–·:]?\s+(.*)$/i);return m?`<li><b class="num">${esc(m[1])}</b><span>${esc(m[2])}</span></li>`:`<li class="nt"><b class="num" aria-hidden="true"></b><span>${esc(l)}</span></li>`}).join('')}</ol></div>`:''}
+      ${multiSess(s)?`<div class="spmulti"><span class="tagl">${sessSports(s).map(k=>ic(SPORTS[k].icon)).join('')}${esc(spNames(sessSports(s)))}</span>${r.in.length?`<span class="fine">${esc(spCounts(sid))}</span>`:''}</div>`:''}
+      ${multiSess(s)&&mine&&!mine.out&&(pos>=0||wpos>=0)?`<div class="row" style="gap:8px;align-items:center"><span class="fine">${mine.sp&&mine.sp.length?`You’re playing <b>${esc(spNames(mine.sp))}</b>`:'Pick what you’ll play'}</span>${started?'':`<button class="linkbtn" data-spick="${esc(sid)}">${mine.sp&&mine.sp.length?'Change':'Pick'}</button>`}</div>`:''}
       <div class="cap"><i style="width:${Math.min(100,r.in.length/r.cap*100)}%"></i></div>
       <div class="row" style="justify-content:space-between">${r.in.length?`<button type="button" class="faces wholink" data-who="${esc(sid)}" aria-label="See who’s coming">${r.in.slice(0,7).map(e=>e.guest?avatar(null,e.guest):avatar(S.profiles[e.uid],e.key)).join('')}${r.in.length>7?`<span class="more num">+${r.in.length-7}</span>`:''}<span class="fine wl">${r.in.length} going${r.wait.length?` · ${r.wait.length} waiting`:''} ›</span></button>`:(window.BAD_GUEST?'<span></span>':'<span class="fine">Be the first to join.</span>')}${actions}</div>
       ${payFor&&payFor.sid===sid?payPicker(sid,payFor.change):''}${mine&&!mine.out&&(pos>=0||wpos>=0)&&!(payFor&&payFor.sid===sid)&&S.view!=='card'?payInfo(sid,s,mine):''}${guests}${conf}</div></article>`}
@@ -3139,7 +3159,9 @@ function bindPlay(el){bindSwitch(el);bindRally(el);el.querySelectorAll('[data-cx
   if(S.autoJoin){const sid=S.autoJoin;S.autoJoin=null;const jb=el.querySelector(`[data-joinask="${CSS.escape(sid)}"]`);if(jb)setTimeout(()=>jb.click(),250)}if(S.scrollSess){const c=el.querySelector(`[data-sess="${CSS.escape(S.scrollSess)}"]`);S.scrollSess=null;if(c){setTimeout(()=>c.scrollIntoView({block:'center',behavior:'smooth'}),60);c.classList.add('flash')}}el.querySelectorAll('[data-ciqr]').forEach(b=>b.onclick=()=>showQR(b.dataset.ciqr));el.querySelectorAll('[data-goedit]').forEach(b=>b.onclick=()=>{adminSid=b.dataset.goedit;adminPicked=true;editSid=adminSid;showNew=false;newSport=(S.sessions[adminSid]||{}).sport||'badminton';aTab='sessions';setView('admin')});
   const q=s=>el.querySelectorAll(s),now=()=>new Date().toISOString();
   q('[data-flt]').forEach(b=>b.onclick=()=>{S.sport=b.dataset.flt;renderNow()});
-  q('[data-joinask]').forEach(b=>b.onclick=()=>{const x=S.sessions[b.dataset.joinask];if(x&&!(+x.fee>0)){join(b.dataset.joinask,'cash');return}payFor={sid:b.dataset.joinask,change:false};renderNow()});/* nothing to pay: no payment question */
+  q('[data-joinask]').forEach(b=>b.onclick=()=>{const sid=b.dataset.joinask,x=S.sessions[sid];const go=()=>{if(x&&!(+x.fee>0)){join(sid,'cash');return}payFor={sid,change:false};renderNow()};
+    if(multiSess(x))pickSports(sid,a=>{S.joinSp={...(S.joinSp||{}),[sid]:a};go()});else go()});
+  q('[data-spick]').forEach(b=>b.onclick=()=>pickSports(b.dataset.spick,a=>setMySports(b.dataset.spick,a)));/* nothing to pay: no payment question */
   q('[data-pay]').forEach(b=>b.onclick=()=>b.dataset.change==='1'?setPay(b.dataset.sid,b.dataset.pay):join(b.dataset.sid,b.dataset.pay));
   q('[data-paycancel]').forEach(b=>b.onclick=()=>{payFor=null;renderNow()});
   q('[data-paychange]').forEach(b=>b.onclick=()=>{payFor={sid:b.dataset.paychange,change:true};renderNow()});
@@ -4809,6 +4831,8 @@ function aSessions(list,up){
   const E=editSid&&S.sessions[editSid]?S.sessions[editSid]:null,sp0=newSport,v=(k,d)=>esc(E&&E[k]!=null&&E[k]!==''?E[k]:d);
   const form=showNew||E?box(E?'Edit session':'Add a session',`
     <div class="field" style="margin:0"><span class="lbl">Club</span><div class="sports">${Object.keys(SPORTS).filter(canMake).map(k=>`<button type="button" class="sp" data-nsp="${k}" aria-pressed="${k===sp0}">${ic(SPORTS[k].icon)}${SPORTS[k].club}</button>`).join('')}</div></div>
+    ${(()=>{const key=editSid||'new';if(S.nAlsoFor!==key){S.nAlsoFor=key;S.nAlso=new Set(((E&&E.sports)||[]).filter(k=>k!==(E?E.sport:sp0)))}S.nAlso.delete(sp0);
+      const opts=Object.keys(SPORTS).filter(k=>k!==sp0&&!isSide(k));return opts.length?`<div class="field" style="margin:0"><span class="lbl">Also open to <span class="fine">optional · players pick which they’ll play</span></span><div class="sports">${opts.map(k=>`<button type="button" class="sp" data-nalso="${k}" aria-pressed="${S.nAlso.has(k)}">${ic(SPORTS[k].icon)}${SPORTS[k].club}</button>`).join('')}</div></div>`:''})()}
     <div class="fgrid">
       <div class="field"><label for="n-title">Name</label><input type="text" id="n-title" value="${v('title',defaultTitle(sp0))}"></div>
       <div class="field"><label for="n-date">Date</label><input type="date" id="n-date" value="${v('date','')}"></div>
@@ -4835,11 +4859,11 @@ function aSessions(list,up){
   if(!s)return form+picker+'<div class="empty">No sessions yet.</div>';
   const paid=r.in.filter(e=>!e.guest&&S.payments[adminSid]?.[e.uid]?.ok).length,owed=owedOf(adminSid);
   const nm=e=>e.guest?`${esc(e.guest)} <span class="tagl">Guest of ${esc(nameOf(e.uid,e.key))}</span>`:esc(nameOf(e.uid,e.key))+(S.bookings[e.uid]?.guest?' <span class="tagl">Guest</span>':'')+(S.bookings[e.uid]?.s?.[adminSid]?.byAdmin?' <span class="tagl">Added by admin</span>':'');
-  const rosterHTML=r.in.map((e,i)=>`<div class="li pl"><span class="rank num">${i+1}</span>${e.guest?avatar(null,e.guest):avatar(S.profiles[e.uid],e.key)}<div><div class="nm">${nm(e)}</div><div class="sub">${e.guest?'Host is responsible':isGuestBk(e.uid)?'':esc(S.contacts[e.uid]?.mobile||S.contacts[e.uid]?.whatsapp||'')}${gamesFor(adminSid,e.guest?gpid(e.uid,e.guest):e.uid)?` · ${gamesFor(adminSid,e.guest?gpid(e.uid,e.guest):e.uid)} games`:''}</div>${!e.guest&&isGuestBk(e.uid)?`<div class="glinkrow">${linkPick(e.uid)}</div>`:''}</div>
+  const rosterHTML=r.in.map((e,i)=>`<div class="li pl"><span class="rank num">${i+1}</span>${e.guest?avatar(null,e.guest):avatar(S.profiles[e.uid],e.key)}<div><div class="nm">${nm(e)}</div><div class="sub">${e.guest?'Host is responsible':isGuestBk(e.uid)?'':esc(S.contacts[e.uid]?.mobile||S.contacts[e.uid]?.whatsapp||'')}${gamesFor(adminSid,e.guest?gpid(e.uid,e.guest):e.uid)?` · ${gamesFor(adminSid,e.guest?gpid(e.uid,e.guest):e.uid)} games`:''}${multiSess(s)&&e.sp&&e.sp.length?` · ${esc(spNames(e.sp))}`:''}</div>${!e.guest&&isGuestBk(e.uid)?`<div class="glinkrow">${linkPick(e.uid)}</div>`:''}</div>
       <div class="row" style="gap:6px;flex-wrap:nowrap">${!e.guest&&!isGuestBk(e.uid)&&S.profiles[e.uid]?`<button class="btn ghost sm" data-peopen="${esc(e.uid)}">${ic('edit')}Edit</button>`:''}<button class="btn sm ${isNS(e)?'':'ghost'} nsb" data-ns="${esc(e.key)}" data-uid="${esc(e.uid)}" data-d="${esc(nsId(e))}" title="Hidden from players">${isNS(e)?'No-show ✕':'No-show'}</button>${rmRosterBtn(e)}</div></div>`).join('')||'<div class="empty">No one yet.</div>';
   return `${form}${picker}
   <div class="nextcard"><span class="label">${fmtS(s)} · ${s.timeTbc?'Time TBC':esc(timeRange(s,1))}${+s.fee>0?' · AED '+esc(s.fee):' · Free'}</span><h3 class="big">${esc(s.title)}</h3>
-    <div class="tiles t4">${tile(`${r.in.length}<small>/${r.cap}</small>`,'In')}${tile(r.wait.length,'Waiting')}${tile(`${paid}<small>/${r.in.filter(e=>!e.guest).length}</small>`,'Paid')}${tile(`<small>AED</small> ${owed}`,'Still to collect')}</div>
+    <div class="tiles t4">${tile(`${r.in.length}<small>/${r.cap}</small>`,'In')}${tile(r.wait.length,'Waiting')}${tile(`${paid}<small>/${r.in.filter(e=>!e.guest).length}</small>`,'Paid')}${tile(`<small>AED</small> ${owed}`,'Still to collect')}</div>${multiSess(s)?`<p class="fine" style="margin:6px 0 0">${esc(spCounts(adminSid))}</p>`:''}
     <div class="row"><button class="btn ghost sm" data-courts="${esc(s.sport)}">${ic('court')}Run courts</button>${s.cancelled?`<span class="tagl warn">Cancelled${s.cancelReason?' · '+esc(s.cancelReason):''}</span><button class="btn ghost sm" id="s-uncancel">Reinstate session</button>`:`<button class="btn ghost sm" id="s-cancelask">${ic('x')}Cancel session</button>`}<button class="btn ghost sm" id="s-edit">${ic('edit')}Edit</button><button class="btn ghost sm" id="s-delask">${ic('x')}Delete</button></div>
     ${S.delAsk===adminSid?(()=>{const n=r.in.length+r.wait.length;return `<div class="confirm"><b>Delete ${esc(s.title)} for good?</b><p class="fine">${n?`${n} ${n===1?'person is':'people are'} signed up. Deleting doesn't tell them. To let them know by email, use Cancel session instead.`:'No one has signed up yet.'} The court board for this session goes too. This can't be undone.</p><div class="row" style="gap:6px"><button class="btn sm" id="s-delgo">Delete session</button><button class="btn ghost sm" id="s-delno">Keep it</button></div></div>`})():''}
     ${cancelOpen&&!s.cancelled?cancelPanel(adminSid,s,r):''}</div>
@@ -5047,10 +5071,11 @@ function bindAdmin(){
     const sp=newSport||old.sport||'badminton';if(!canMake(sp)){toast('You can only move sessions to your own departments.');return}
     const d={sport:sp,date,start:$('n-start').value||old.start||'20:00',end:$('n-end').value,timeTbc:$('n-tbc').checked,title:$('n-title').value.trim()||old.title,fee:$('n-kind').value==='free'?0:Number($('n-fee').value)||0,capacity:Math.max(1,Number($('n-cap').value)||old.capacity||20),
       waitCap:$('n-wait').value===''?null:Math.max(0,Math.round(Number($('n-wait').value)||0)),courts:$('n-courts')?Math.max(1,Math.round(Number($('n-courts').value)||1)):(old.courts??null),venue:$('n-venue').value.trim(),mapLink:$('n-map').value.trim(),note:$('n-note').value.trim().slice(0,500),agenda:$('n-agenda').value.trim().slice(0,800),kind:$('n-kind').value,brandIg:igHandle($('n-ig').value).slice(0,40),opens:$('n-opens')?.value||'',...team};
+    {const also=[...(S.nAlso||[])].filter(k=>k!==sp&&SPORTS[k]);d.sports=also.length?[sp,...also]:[]}
     const pfile=$('n-poster')?.files?.[0]||S.nPoster,prm=$('n-poster-rm')?.checked;
     try{if(pfile){toast('Uploading the poster…');await S.db.doc('posters/'+sid).set({img:await shrinkFeed(pfile),at:new Date().toISOString(),by:S.uid||''});d.poster=Date.now()}
       else if(prm&&old.poster){await S.db.doc('posters/'+sid).delete().catch(()=>{});d.poster=firebase.firestore.FieldValue.delete()}
-      await S.db.doc('sessions/'+sid).update(d);S.nPoster=null;editSid=null;toast('Session updated.');renderAdmin()}catch(e){toast(e&&e.code==='permission-denied'?'Please publish the latest security rules first.':"Sorry, that didn't save.")}});
+      await S.db.doc('sessions/'+sid).update(d);S.nPoster=null;editSid=null;S.nAlsoFor=null;toast('Session updated.');renderAdmin()}catch(e){toast(e&&e.code==='permission-denied'?'Please publish the latest security rules first.':"Sorry, that didn't save.")}});
   q('#a-plist [data-gp] [data-gk]').forEach(x=>x.onchange=()=>saveGrade(x.closest('[data-gp]').dataset.gp,'',x.dataset.gk,x.value));
   q('#a-plist [data-greset]').forEach(x=>x.onclick=()=>saveGrade(x.dataset.greset,'','ovr',''));
   const aq=$('a-q');if(aq)aq.oninput=()=>{const v=aq.value.trim().toLowerCase();q('#a-plist [data-q]').forEach(li=>li.hidden=!!v&&!li.dataset.q.includes(v))};
@@ -5068,16 +5093,18 @@ function bindAdmin(){
     try{await S.db.doc('noshows/'+id).set({player:key,name:cur?.name||nameOf(u,key),dates:[...((cur&&cur.dates)||[]),manual()]});toast(`No-show added for ${p.nickname||'player'}.`)}catch(e){toast("Didn't save.")}});
   q('[data-pt]').forEach(b=>b.onclick=()=>{postType=b.dataset.pt;q('[data-pt]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('p-evt').hidden=postType!=='event'});
   q('[data-nsp]').forEach(b=>b.onclick=()=>{newSport=b.dataset.nsp;renderAdmin()});
+  q('[data-nalso]').forEach(b=>b.onclick=()=>{const k=b.dataset.nalso;S.nAlso.has(k)?S.nAlso.delete(k):S.nAlso.add(k);b.setAttribute('aria-pressed',S.nAlso.has(k))});
   on('n-go',async()=>{const date=$('n-date').value;if(!date){toast('Please pick a date.');return}
     const team=readStaffPick();if(!team){toast('Please pick a Community Manager.');$('n-cm')?.focus();return}
     const title=capDept($('n-title').value.trim()||defaultTitle(newSport)),n=S.nRecur?Math.max(1,Number($('n-rep')?.value)||1):1;
     /* repeat weekly: the same session on the same weekday, one per week */
     const addDays=(d,k)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+k);return x.toISOString().slice(0,10)};
-    const base={sport:newSport,date:'',start:$('n-start').value||'20:00',end:$('n-end').value,timeTbc:$('n-tbc').checked,title,fee:$('n-kind').value==='free'?0:Number($('n-fee').value)||0,capacity:Number($('n-cap').value)||20,waitCap:$('n-wait').value===''?null:Math.max(0,Math.round(Number($('n-wait').value)||0)),courts:$('n-courts')?Math.max(1,Math.round(Number($('n-courts').value)||1)):null,venue:$('n-venue').value.trim(),mapLink:$('n-map').value.trim(),note:$('n-note').value.trim().slice(0,500),agenda:$('n-agenda').value.trim().slice(0,800),kind:$('n-kind').value,brandIg:igHandle($('n-ig').value).slice(0,40),opens:$('n-opens')?.value||'',...team};
+    const also=[...(S.nAlso||[])].filter(k=>k!==newSport&&SPORTS[k]);
+    const base={sport:newSport,...(also.length?{sports:[newSport,...also]}:{}),date:'',start:$('n-start').value||'20:00',end:$('n-end').value,timeTbc:$('n-tbc').checked,title,fee:$('n-kind').value==='free'?0:Number($('n-fee').value)||0,capacity:Number($('n-cap').value)||20,waitCap:$('n-wait').value===''?null:Math.max(0,Math.round(Number($('n-wait').value)||0)),courts:$('n-courts')?Math.max(1,Math.round(Number($('n-courts').value)||1)):null,venue:$('n-venue').value.trim(),mapLink:$('n-map').value.trim(),note:$('n-note').value.trim().slice(0,500),agenda:$('n-agenda').value.trim().slice(0,800),kind:$('n-kind').value,brandIg:igHandle($('n-ig').value).slice(0,40),opens:$('n-opens')?.value||'',...team};
     const pfile=$('n-poster')?.files?.[0]||S.nPoster;let pimg='';if(pfile){try{toast('Uploading the poster…');pimg=await shrinkFeed(pfile)}catch(_){toast("That image couldn't be read. Posting without a poster.")}}
     try{let first='';for(let w=0;w<n;w++){const dt=addDays(date,7*w),id=slug(title).slice(0,24)+'-'+dt;if(!first)first=id;if(w>0&&S.sessions[id])continue;await S.db.doc('sessions/'+id).set({...base,date:dt});
         if(pimg){try{await S.db.doc('posters/'+id).set({img:pimg,at:new Date().toISOString(),by:S.uid||''});await S.db.doc('sessions/'+id).update({poster:Date.now()})}catch(e){if(w===0)toast(e&&e.code==='permission-denied'?'Session posted. The poster needs the latest security rules.':'Session posted, but the poster didn’t upload.')}}}
-      S.nPoster=null;S.nCrewFor=null;
+      S.nPoster=null;S.nCrewFor=null;S.nAlsoFor=null;
       pushQ('session-new-'+first,{type:'session-new',sid:first,title:`New: ${title}`.slice(0,80),body:`${fmtD(date)}${base.timeTbc?'':' · '+fmtTime(base.start)}. Spots are open in Play.`.slice(0,160)});
       showNew=false;adminSid=first;adminPicked=true;toast(n>1?`Posted for ${n} weeks.`:'Session posted.');renderAdmin()}catch(e){toast("Sorry, that didn't save.")}});
   const hmSave=async d=>{const cur=S.homeMedia||{},nx={photos:cur.photos||[],videos:cur.videos||[],press:cur.press||[],...d,updatedAt:new Date().toISOString()};while(JSON.stringify(nx).length>950000&&nx.photos.length)nx.photos.shift();await S.db.doc('config/home').set(nx);return nx};
