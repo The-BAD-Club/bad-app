@@ -2033,8 +2033,9 @@ const PH=["assets/ph/ph-01.jpg", "assets/ph/ph-02.jpg", "assets/ph/ph-03.jpg", "
 /* ---------- app version and what's new ----------
    Testing period = 0.x. Version 1.0 is the launch. Add a line at the top for every release,
    and the same line to the SOP's App versions table. */
-const APP_VERSION='0.99.2';
+const APP_VERSION='0.99.3';
 const CHANGES=[
+  ['0.99.3','2026-12-07','BAD SHOTS (basketball) is open: no more Coming soon.'],
   ['0.99.2','2026-12-07','My BAD: big, clear buttons for See my profile, Edit profile, Edit my card, Card photo, Customize and Profile song.'],
   ['0.99.1','2026-12-07','Admins: a Played, no points yet list with one-tap Make BADDY, a Possible duplicates list to merge or delete extra cards, and jersey sizes. Players: add your jersey size in Edit profile, and a taken number now says who has it and suggests free ones nearby.'],
   ['0.99','2026-12-07','Check-in stays open 14 days after a session, and a Check-in needed card reminds the team. Every session has a Community Manager and optional crew. Guests pay separately (listed under their host) and any payment can be undone. Players can tap I was there. Add several players at once. Profile songs: upload an MP3 that plays on your profile.'],
@@ -2291,7 +2292,7 @@ const noCard=()=>!window.BAD_GUEST&&!!S.loaded&&!!S.uid&&!S.canEdit&&!(S.profile
 const MANIFESTO=`<div class="manifesto" aria-label="Bold. Agile. Defiant."><b>BOLD.</b><b>AGILE.</b><b>DEFIANT.</b></div>`;
 /* v0.79: department wordmarks (black for light screens, white for dark) */
 /* v0.81: departments that aren't running yet */
-const SOON=['dance','basketball','retreat'];const soonTag='<span class="tagl soon">Coming soon</span>';
+const SOON=['dance','retreat'];const soonTag='<span class="tagl soon">Coming soon</span>';
 const DEPT_LOGOS=['badminton','volleyball','pickleball','run','dance','basketball','training','retreat','vibe','taste','party'];
 /* stacked wordmarks (BAD over a word): BAD is 49% of the height; one-line wordmarks: BAD is the full height */
 const DEPT_STACK=['badminton','pickleball','run','dance','basketball','retreat'];
@@ -5701,7 +5702,7 @@ const STORY_HTML=`<p><b>BAD started from BADminton.</b> We were friends who love
       <p><b>We’re a community of creatives.</b> A big part of BAD makes things for a living or for the love of it: designers, photographers, filmmakers, musicians, writers, marketers, makers. Whether it’s your job or what you do after work, we support each other in every form: on court, on set, at the launch, in the comments.</p>`;
 function faqList(){const c=PS();return [
   ['About BAD',[
-    ['What is BAD?','The BAD Club is a mix of sports and social in the UAE. On Court: weekly badminton, volleyball, pickleball and training, with basketball and dance coming soon. On Track: BAD PACE group runs. Off Court: TASTEBADS (food collabs), BAD X (the parties) and plenty of plans in between.'],
+    ['What is BAD?','The BAD Club is a mix of sports and social in the UAE. On Court: weekly badminton, volleyball, pickleball, BAD SHOTS basketball and training, with dance coming soon. On Track: BAD PACE group runs. Off Court: TASTEBADS (food collabs), BAD X (the parties) and plenty of plans in between.'],
     ['Why “BAD”?','Because we were all bad players once. Everyone starts somewhere, and BAD is where you get better with people who cheer you on. The name came from BADminton. Bold. Agile. Defiant. came later, as something to live by.'],
     ['Who can join?','Anyone 16 and over, at any level. Everyone plays with everyone, and beginners join every week.'],
     ['Where and when do you play?','Across the UAE, every week: BADMINTON on Wednesday and Friday, VOLLEYBAD on Friday, and BAD DINK once a week, on Tuesday or Saturday. Times and venues are on each session in Play.'],
