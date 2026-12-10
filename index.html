@@ -2034,8 +2034,9 @@ const PH=["assets/ph/ph-01.jpg", "assets/ph/ph-02.jpg", "assets/ph/ph-03.jpg", "
 /* ---------- app version and what's new ----------
    Testing period = 0.x. Version 1.0 is the launch. Add a line at the top for every release,
    and the same line to the SOP's App versions table. */
-const APP_VERSION='0.99.5';
+const APP_VERSION='0.99.6';
 const CHANGES=[
+  ['0.99.6','2026-12-10','Shop: every FRAGMENTS piece now opens the FRAGMENTS site to pre-order, and the shop photos are back.'],
   ['0.99.5','2026-12-08','One session, several departments: when creating a session, tick Also open to. It shows under each department, and players pick which they’ll play (one or more) when they join, and can change it later. Who’s coming shows the count per department.'],
   ['0.99.4','2026-12-07','Admins: Already a BADDY on guests. Pick their BADDY card and the guest’s sessions, payments and check-ins move onto it.'],
   ['0.99.3','2026-12-07','BAD SHOTS (basketball) is open: no more Coming soon.'],
@@ -5432,10 +5433,10 @@ function prodTag(p,pid){if(!released(p))return`<span class="ptag">Drops in ${cou
 
 /* Pre-orders: FRAGMENTS RELEASE runs on its own pre-order site. Every piece shows here with its pictures and price;
    ordering opens that site at the right piece. Images come from that site. */
-const FRAG={url:'https://fragments-release.thebadclub-co.workers.dev/',base:'https://fragments-release.thebadclub-co.workers.dev/assets/',title:'FRAGMENTS RELEASE',
-  sub:'Small pieces. A shared identity. A series of small BAD releases, each carrying something of the community.',status:'Coming soon',note:'Pre-orders are closed for now while we finish it. Interested? Message us and we’ll keep you posted.',
+const FRAG={url:'https://fragments.thebadclub.com/?src=badclub',base:'https://fragments.thebadclub.com/assets/',title:'FRAGMENTS RELEASE',
+  sub:'Small pieces. A shared identity. A series of small BAD releases, each carrying something of the community.',status:'Pre-orders open',note:'Pre-orders and payment happen on the FRAGMENTS site.',
   items:[
-   {k:'ritual',name:'THE RITUAL SET',kind:'Three-bandana set',price:175,imgs:['bandana-pack-clean.webp','bandana-design-01-clean.webp','bandana-design-02-clean.webp','bandana-design-03-clean.webp'],
+   {k:'ritual',name:'THE RITUAL SET',kind:'Three-bandana set',price:125,imgs:['bandana-pack-clean.webp','bandana-design-01-clean.webp','bandana-design-02-clean.webp','bandana-design-03-clean.webp'],
     d:'Three bandanas, one ritual: BEYOND (net lines and stars), CADENCE (measured border, BAD at the centre) and CURRENT (grey waves, MAKE BAD GOOD AGAIN).'},
    {k:'badass',name:'BADASS',kind:'Everyday sporting shorts',price:135,imgs:['badass-men-front.webp','badass-men-back.webp','badass-women-front.webp','badass-women-back.webp'],
     d:'Your everyday base, light and easy to move in. Men’s cut: longer, straighter, clean back. Women’s cut: shorter, curved hem, signature back. XXS to XXL.'},
@@ -5449,7 +5450,7 @@ function dropHTML(){const d=FRAG,pick=S.fragPick||{};
     <div class="preo-grid">${d.items.map(it=>{const i=Math.min(pick[it.k]||0,it.imgs.length-1);return `<article class="preo-item"><span class="preo-img" style="background-image:url('${d.base}${it.imgs[i]}')" role="img" aria-label="${esc(it.name)}"></span>
       ${it.imgs.length>1?`<div class="preo-thumbs">${it.imgs.map((f,j)=>`<button class="pth${j===i?' on':''}" data-fp="${it.k}:${j}" style="background-image:url('${d.base}${f}')" aria-label="Picture ${j+1} of ${esc(it.name)}"></button>`).join('')}</div>`:''}
       <div class="preo-meta"><span class="fine">${esc(it.kind)}</span><b>${esc(it.name)}</b><span class="num">${aed(it.price)}</span><p class="fine">${esc(it.d)}</p>
-      <a class="btn sm" href="${esc(waLink(`Hi BAD! I’m interested in FRAGMENTS: ${it.name}.`))}" target="_blank" rel="noopener">${ic('wa')}Interested? Message us</a></div></article>`}).join('')}</div>
+      <a class="btn sm" href="${esc(FRAG.url)}" target="_blank" rel="noopener">${ic('bag')}Pre-order on FRAGMENTS ↗</a></div></article>`}).join('')}</div>
     <p class="fine">${esc(d.note)}</p></section>`}
 /* Volume II leftovers, from the "Final" table on BAD Volume II Preorders. Priced pieces go live straight away;
    the Rally Towel waits as a draft until it has a price. Stock and photos can be changed in Admin → Shop. */
@@ -5470,7 +5471,7 @@ async function syncV2Prices(){if(S._v2fix||!S.db||typeof shopAdmin!=='function'|
 const v2State=()=>{const v=Object.values(S.products).filter(p=>/volume ii/i.test(p.dropName||''));return !v.length?'none':v2Missing().length?'missing':v.some(p=>p.status==='live')?'live':'draft'};
 /* ---------- the shop grid: one clean grid like a fashion store. Small photo, name, price; tap for the big view ---------- */
 function shopItems(){const all=liveProducts(),isV2=p=>/volume ii/i.test(p.dropName||'');
-  const frag=FRAG.items.map(it=>({id:'frag:'+it.k,cat:'fragments',name:it.name,price:it.price,img:fragImg(it.imgs[0]),tag:'Coming soon',sub:'FRAGMENTS'}));
+  const frag=FRAG.items.map(it=>({id:'frag:'+it.k,cat:'fragments',name:it.name,price:it.price,img:fragImg(it.imgs[0]),tag:'Pre-order ↗',sub:'FRAGMENTS',ext:FRAG.url,extName:'the FRAGMENTS site'}));
   const prods=all.map(([pid,p])=>{const l=released(p)?leftAll(p,pid):1;return{id:pid,cat:isV2(p)?'v2':p.drop==='limited'?'limited':'essentials',name:p.name,price:p.price,img:pImgs(pid,p)[0]||'',
     tag:!released(p)?'Drops in '+countdown(p.releaseAt):!l?'Sold out':isV2(p)?'Few pieces left':l<=5?'Only '+l+' left':'',sub:isV2(p)?'Volume II':p.drop==='limited'?(p.dropName||'Limited drop'):'Essentials',out:!l}});
   const lk=lkOn()?[{id:'lk:syo',cat:'lahkee',name:LAHKEE.name,price:LAHKEE.price,img:LAHKEE.img,tag:'Pre-order now ↗',sub:'LAHKEE × BAD',ext:LAHKEE.url}]:[];
@@ -5479,14 +5480,14 @@ function shopItems(){const all=liveProducts(),isV2=p=>/volume ii/i.test(p.dropNa
 const LAHKEE={url:'https://lahkee.thebadclub.com/?src=badclub',img:'assets/lahkee/see-you-outside.webp',name:'See You Outside · Street Shirt Kit',price:250,until:'2027-01-01T00:00:00+04:00'};
 const lkOn=()=>Date.now()<new Date(LAHKEE.until).getTime();
 const SHOP_CATS=[['all','All'],['fragments','FRAGMENTS'],['v2','Volume II'],['lahkee','LAHKEE × BAD'],['limited','Limited drops'],['essentials','Essentials']];
-function shopCard(x){if(x.ext)return `<a class="sc" href="${esc(x.ext)}" target="_blank" rel="noopener" aria-label="${esc(x.name)}, opens the LAHKEE × BAD site"><div class="sc-img"><img src="${esc(x.img)}" alt="${esc(x.name)}" loading="lazy"></div><div class="sc-m"><b>${esc(x.name)}</b><span class="num">${aed(x.price)}</span><small>${esc(x.tag)}</small></div></a>`;
+function shopCard(x){if(x.ext)return `<a class="sc" href="${esc(x.ext)}" target="_blank" rel="noopener" aria-label="${esc(x.name)}, opens ${esc(x.extName||'the LAHKEE × BAD site')}"><div class="sc-img"><img src="${esc(x.img)}" alt="${esc(x.name)}" loading="lazy"></div><div class="sc-m"><b>${esc(x.name)}</b><span class="num">${aed(x.price)}</span><small>${esc(x.tag)}</small></div></a>`;
   return `<button class="sc${x.out?' out':''}" data-sc="${esc(x.id)}"><div class="sc-img">${x.img?`<img src="${esc(x.img)}" alt="${esc(x.name)}" loading="lazy">`:ic('bag')}</div>
   <div class="sc-m"><b>${esc(x.name)}</b><span class="num">${aed(x.price)}</span>${x.tag?`<small>${esc(x.tag)}</small>`:''}</div></button>`}
 function fragSheet(k){const it=FRAG.items.find(i=>i.k===k);if(!it)return'';const imgs=it.imgs.map(fragImg),i=Math.min(S.galIdx||0,imgs.length-1);
   return `<div class="sheet-ov" data-close="1"><div class="sheet" role="dialog" aria-label="${esc(it.name)}"><button class="sheet-x" data-close="1" aria-label="Close">${ic('x')}</button>
     ${galHTML(imgs,i,it.name)}
     <div class="sheet-b"><span class="label">FRAGMENTS · ${esc(FRAG.status)}</span><h3 class="big">${esc(it.name)}</h3><b class="num price">${aed(it.price)}</b><span class="fine">${esc(it.kind)}</span>
-      <p class="muted">${esc(it.d)}</p><a class="btn wide" href="${esc(waLink(`Hi BAD! I’m interested in FRAGMENTS: ${it.name}.`))}" target="_blank" rel="noopener">${ic('wa')}Interested? Message us</a><p class="fine">${esc(FRAG.note)}</p></div></div></div>`}
+      <p class="muted">${esc(it.d)}</p><a class="btn wide" href="${esc(FRAG.url)}" target="_blank" rel="noopener">${ic('bag')}Pre-order on FRAGMENTS ↗</a><p class="fine">${esc(FRAG.note)}</p></div></div></div>`}
 /* big photo with small thumbnails underneath; tap the big photo for full screen */
 function galHTML(imgs,i,name){if(!imgs.length)return `<div class="gal"><div class="gal-main noimg">${ic('bag')}</div></div>`;
   return `<div class="gal"><button class="gal-main" data-zoom="${esc(imgs[i])}" aria-label="See ${esc(name)} full screen"><img src="${esc(imgs[i])}" alt="${esc(name)}"></button>
@@ -6781,7 +6782,7 @@ function anncItems(){const out=[];
       out.push({t:`Next: ${s.title||sportOf(s.sport).club} · ${d.w} ${s.timeTbc?'':fmtTime(s.start)}${left?` · ${left} spot${left===1?'':'s'} left`:' · waiting list open'}`,go:()=>openSession(sid)})}}catch(_){}
   try{if(typeof v2State==='function'&&v2State()==='live')out.push({t:'Volume II: few pieces left',go:()=>{S.shopFilter='v2';setView('shop')}})}catch(_){}
   try{if(lkOn())out.push({t:'BAD × LAH KEE: See You Outside. Pre-order now',go:()=>window.open(LAHKEE.url,'_blank','noopener')})}catch(_){}
-  out.push({t:'FRAGMENTS: coming soon. Message us to get first dibs',go:()=>{S.shopFilter='fragments';setView('shop')}});
+  out.push({t:'FRAGMENTS: pre-orders open',go:()=>window.open(FRAG.url,'_blank','noopener')});
   return out}
 /* a moving signage strip, like a stadium ticker: the items run right to left on a loop, pause on hover or touch,
    and only rebuild when the items change (so the strip never jumps back to the start) */
